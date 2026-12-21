@@ -135,7 +135,7 @@ function UsageTable(props: {
     let totalTokens = 0;
     let totalCost = 0;
 
-    windowedData.forEach(([_, stat]) => {
+    windowedData.forEach(([, stat]) => {
       totalTokens += stat.input + stat.output;
       totalCost += stat.cost;
     });

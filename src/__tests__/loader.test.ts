@@ -341,8 +341,20 @@ describe("loader - OpenCode v2 session_message schema", () => {
       time_updated INTEGER NOT NULL,
       data TEXT NOT NULL
     )`);
-    insertMessage(db, "msg-shared", "ses-1", assistantData("anthropic", 1000), 1000);
-    insertMessage(db, "msg-legacy", "ses-1", assistantData("anthropic", 2000), 2000);
+    insertMessage(
+      db,
+      "msg-shared",
+      "ses-1",
+      assistantData("anthropic", 1000),
+      1000
+    );
+    insertMessage(
+      db,
+      "msg-legacy",
+      "ses-1",
+      assistantData("anthropic", 2000),
+      2000
+    );
     insertV2Message(
       db,
       "msg-shared",
@@ -350,7 +362,12 @@ describe("loader - OpenCode v2 session_message schema", () => {
       {
         time: { created: 1000 },
         model: { id: "claude-3-5-sonnet", providerID: "anthropic" },
-        tokens: { input: 100, output: 50, reasoning: 0, cache: { read: 0, write: 0 } },
+        tokens: {
+          input: 100,
+          output: 50,
+          reasoning: 0,
+          cache: { read: 0, write: 0 },
+        },
       },
       1000
     );
@@ -373,7 +390,12 @@ describe("loader - OpenCode v2 session_message schema", () => {
       {
         time: { created: 1000 },
         model: { id: "m1", providerID: "anthropic" },
-        tokens: { input: 1, output: 1, reasoning: 0, cache: { read: 0, write: 0 } },
+        tokens: {
+          input: 1,
+          output: 1,
+          reasoning: 0,
+          cache: { read: 0, write: 0 },
+        },
       },
       1000
     );

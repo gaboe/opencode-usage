@@ -70,9 +70,7 @@ function queryMessages(
   if (tableExists(db, "message")) {
     const where = clause ? `WHERE ${clause}` : "";
     const rows = db
-      .query(
-        `SELECT id, session_id, time_created, data FROM message ${where}`
-      )
+      .query(`SELECT id, session_id, time_created, data FROM message ${where}`)
       .all(...params) as MessageRow[];
     for (const row of rows) byId.set(row.id, rowToMessage(row));
   }
