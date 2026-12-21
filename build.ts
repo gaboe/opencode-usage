@@ -1,4 +1,5 @@
 import solidPlugin from "@opentui/solid/bun-plugin";
+import { cpSync } from "node:fs";
 
 const result = await Bun.build({
   entrypoints: ["./src/index.ts"],
@@ -66,9 +67,9 @@ if (installResult.exitCode !== 0) {
   console.log("Built commander-ui");
 }
 
-const cpResult = Bun.spawnSync(["cp", "-r", uiSrc, uiDest]);
-if (cpResult.exitCode !== 0) {
-  console.warn("Warning: commander-ui dist not found, skipping copy");
-} else {
+try {
+  cpSync(uiSrc, uiDest, { recursive: true });
   console.log("Copied commander-ui dist");
+} catch {
+  console.warn("Warning: commander-ui dist not found, skipping copy");
 }

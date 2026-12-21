@@ -22,7 +22,8 @@ export function aggregateByDate(
     const modelId = msg.model?.modelID ?? msg.modelID ?? "unknown";
     const providerId = msg.model?.providerID ?? msg.providerID ?? "unknown";
     const tokens = msg.tokens!;
-    const msgCost = calculateCost(tokens, modelId);
+    const msgCost =
+      typeof msg.cost === "number" ? msg.cost : calculateCost(tokens, modelId);
 
     let stats = dailyStats.get(date);
     if (!stats) {
@@ -82,7 +83,7 @@ export function filterByDays(
   days: number
 ): Map<string, DailyStats> {
   const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - days + 1);
+  cutoffDate.setDate(cutoffDate.getDate() - Math.max(1, days) + 1);
   const cutoffStr = cutoffDate.toISOString().split("T")[0];
 
   const filtered = new Map<string, DailyStats>();
