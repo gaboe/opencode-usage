@@ -29,6 +29,69 @@ function rowToMessage(row: MessageRow): MessageJson {
   };
 }
 
+type SessionMessageData = {
+  model?: { id?: string; providerID?: string };
+  tokens?: MessageJson["tokens"];
+  cost?: number;
+  time?: MessageJson["time"];
+};
+
+function sessionRowToMessage(row: MessageRow): MessageJson {
+  const data = JSON.parse(row.data) as SessionMessageData;
+  return {
+    id: row.id,
+    sessionID: row.session_id,
+    role: "assistant",
+    model:
+      data.model?.id && data.model?.providerID
+        ? { providerID: data.model.providerID, modelID: data.model.id }
+        : undefined,
+    tokens: data.tokens,
+    cost: data.cost,
+    time: data.time,
+  };
+}
+
+function tableExists(db: Database, name: string): boolean {
+  return Boolean(
+    db
+      .query(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`)
+      .get(name)
+  );
+}
+
+function queryMessages(
+  db: Database,
+  clause?: string,
+  params: number[] = []
+): MessageJson[] {
+  const byId = new Map<string, MessageJson>();
+
+  if (tableExists(db, "message")) {
+    const where = clause ? `WHERE ${clause}` : "";
+    const rows = db
+      .query(
+        `SELECT id, session_id, time_created, data FROM message ${where}`
+      )
+      .all(...params) as MessageRow[];
+    for (const row of rows) byId.set(row.id, rowToMessage(row));
+  }
+
+  if (tableExists(db, "session_message")) {
+    const where = clause
+      ? `WHERE type = 'assistant' AND ${clause}`
+      : `WHERE type = 'assistant'`;
+    const rows = db
+      .query(
+        `SELECT id, session_id, time_created, data FROM session_message ${where}`
+      )
+      .all(...params) as MessageRow[];
+    for (const row of rows) byId.set(row.id, sessionRowToMessage(row));
+  }
+
+  return [...byId.values()];
+}
+
 function isValidMessage(msg: MessageJson, providerFilter?: string): boolean {
   if (msg.role === "user") return false;
   if (!msg.tokens) return false;
@@ -51,15 +114,9 @@ export async function loadRecentMessages(
   try {
     const db = openDb(storagePath);
     try {
-      const rows = db
-        .query(
-          `SELECT id, session_id, time_created, data FROM message WHERE time_created >= ?`
-        )
-        .all(cutoffTime) as MessageRow[];
-
-      return rows
-        .map(rowToMessage)
-        .filter((msg) => isValidMessage(msg, providerFilter));
+      return queryMessages(db, "time_created >= ?", [cutoffTime]).filter(
+        (msg) => isValidMessage(msg, providerFilter)
+      );
     } finally {
       db.close();
     }
@@ -76,13 +133,9 @@ export async function loadMessages(
   try {
     const db = openDb(storagePath);
     try {
-      const rows = db
-        .query(`SELECT id, session_id, time_created, data FROM message`)
-        .all() as MessageRow[];
-
-      return rows
-        .map(rowToMessage)
-        .filter((msg) => isValidMessage(msg, providerFilter));
+      return queryMessages(db).filter((msg) =>
+        isValidMessage(msg, providerFilter)
+      );
     } finally {
       db.close();
     }
@@ -104,20 +157,22 @@ export async function loadMessagesIncremental(
   try {
     const db = openDb(storagePath);
     try {
-      const rows = db
-        .query(
-          `SELECT id, session_id, time_created, data FROM message WHERE time_created > ?`
-        )
-        .all(cursor.lastTimestamp) as MessageRow[];
-
-      const messages = rows
-        .map(rowToMessage)
-        .filter((msg) => isValidMessage(msg, providerFilter));
+      const messages = queryMessages(db, "time_created > ?", [
+        cursor.lastTimestamp,
+      ]).filter((msg) => isValidMessage(msg, providerFilter));
 
       let maxTimestamp = cursor.lastTimestamp;
-      for (const row of rows) {
-        if (row.time_created > maxTimestamp) {
-          maxTimestamp = row.time_created;
+      const sources = [
+        ["message", "WHERE time_created > ?"],
+        ["session_message", "WHERE type = 'assistant' AND time_created > ?"],
+      ] as const;
+      for (const [table, where] of sources) {
+        if (!tableExists(db, table)) continue;
+        const row = db
+          .query(`SELECT max(time_created) as latest FROM ${table} ${where}`)
+          .get(cursor.lastTimestamp) as { latest: number | null };
+        if (row.latest !== null && row.latest > maxTimestamp) {
+          maxTimestamp = row.latest;
         }
       }
 

@@ -22,7 +22,10 @@ export function aggregateByDate(
     const modelId = msg.model?.modelID ?? msg.modelID ?? "unknown";
     const providerId = msg.model?.providerID ?? msg.providerID ?? "unknown";
     const tokens = msg.tokens!;
-    const msgCost = calculateCost(tokens, modelId);
+    const msgCost =
+      typeof msg.cost === "number"
+        ? msg.cost
+        : calculateCost(tokens, modelId);
 
     let stats = dailyStats.get(date);
     if (!stats) {
