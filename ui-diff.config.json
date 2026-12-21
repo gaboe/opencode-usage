@@ -1,0 +1,31 @@
+{
+  "cwd": "src/commander-ui",
+  "startCommand": "bunx vite --port {port} --host 127.0.0.1",
+  "baseUrl": "http://127.0.0.1:{port}",
+  "install": "bun install --frozen-lockfile",
+  "routes": [
+    {
+      "path": "/",
+      "waitFor": "main, #root"
+    }
+  ],
+  "globalFiles": ["src/**"],
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 1000 },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "isMobile": true,
+      "hasTouch": true
+    }
+  ],
+  "themes": [
+    { "name": "dark", "colorScheme": "dark" },
+    { "name": "light", "colorScheme": "light" }
+  ],
+  "freeze": { "time": "2026-12-21T12:00:00Z" },
+  "capture": { "mask": [] },
+  "a11y": { "enabled": true }
+}

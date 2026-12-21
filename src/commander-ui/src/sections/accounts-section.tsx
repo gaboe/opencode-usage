@@ -124,7 +124,9 @@ function barIndicatorColor(pct: number): string {
 }
 
 function activeBorderClass(active: boolean): string {
-  return active ? "ring-green-500/40" : "";
+  return active
+    ? "border-primary/40 ring-2 ring-primary/20 shadow-primary/5"
+    : "";
 }
 
 // ---------------------------------------------------------------------------
@@ -848,12 +850,12 @@ function MetricBar({ metric }: { metric: MetricData }) {
   const stale = metric.isStale;
   const labelTip = METRIC_TOOLTIPS[metric.label];
   return (
-    <div className={cn("flex items-center gap-2", stale && "opacity-50")}>
+    <div className={cn("flex items-center gap-2.5", stale && "opacity-50")}>
       {labelTip ? (
         <Tooltip>
           <TooltipTrigger
             render={
-              <span className="w-20 shrink-0 text-[10px] text-muted-foreground truncate underline decoration-dotted decoration-muted-foreground/40 cursor-help">
+              <span className="w-20 shrink-0 text-[11px] text-muted-foreground truncate underline decoration-dotted decoration-muted-foreground/40 cursor-help">
                 {metric.label}
               </span>
             }
@@ -861,22 +863,23 @@ function MetricBar({ metric }: { metric: MetricData }) {
           <TooltipContent>{labelTip}</TooltipContent>
         </Tooltip>
       ) : (
-        <span className="w-20 shrink-0 text-[10px] text-muted-foreground truncate">
+        <span className="w-20 shrink-0 text-[11px] text-muted-foreground truncate">
           {metric.label}
         </span>
       )}
       <Progress value={pct} className="flex-1 gap-0">
-        <ProgressTrack className="h-1.5">
+        <ProgressTrack className="h-2 rounded-full">
           <ProgressIndicator
-            className={
+            className={cn(
+              "rounded-full transition-all",
               stale ? "bg-muted-foreground/40" : barIndicatorColor(pct)
-            }
+            )}
           />
         </ProgressTrack>
       </Progress>
       <span
         className={cn(
-          "w-8 text-right font-mono text-[10px] tabular-nums",
+          "w-9 text-right font-mono text-[11px] font-medium tabular-nums",
           stale ? "text-muted-foreground line-through" : usageColor(pct)
         )}
       >
@@ -952,14 +955,22 @@ function AccountCard({
   const hasStaleMetrics = account.metrics.some((m) => m.isStale);
 
   return (
-    <Card size="sm" className={cn(activeBorderClass(account.active))}>
+    <Card
+      size="sm"
+      className={cn(
+        "rounded-xl border-border/70 bg-card/80 shadow-sm transition-all hover:shadow-md",
+        activeBorderClass(account.active)
+      )}
+    >
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 min-w-0">
             <span
               className={cn(
-                "inline-block size-1.5 shrink-0 rounded-full",
-                account.active ? "bg-green-500" : "bg-muted-foreground/30"
+                "inline-block size-2 shrink-0 rounded-full",
+                account.active
+                  ? "bg-primary shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_20%,transparent)]"
+                  : "bg-muted-foreground/30"
               )}
             />
             <span className="font-mono text-xs truncate">{account.name}</span>
@@ -1445,13 +1456,19 @@ function ProviderSection({
   }, [prov.accounts.length]);
 
   return (
-    <div className="space-y-2">
-      {/* Provider header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wider">
-            ▸ {prov.provider}
+    <div className="space-y-3 rounded-xl border border-border/60 bg-card/60 p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 font-mono text-xs font-bold uppercase text-primary">
+            {prov.provider.slice(0, 1)}
+          </span>
+          <h4 className="text-sm font-semibold capitalize tracking-tight">
+            {prov.provider}
           </h4>
+          <span className="rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">
+            {prov.accounts.length} account
+            {prov.accounts.length === 1 ? "" : "s"}
+          </span>
           <ThresholdDisplay thresholds={prov.thresholds} />
           {prov.supportsThresholdEdit && prov.thresholds.length > 0 && (
             <ThresholdEditDialog prov={prov} onSaved={onRefresh} />
@@ -1463,8 +1480,9 @@ function ProviderSection({
               <TooltipTrigger
                 render={
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="xs"
+                    className="rounded-lg"
                     onClick={handlePingAll}
                     disabled={Object.values(pingResults).some(
                       (r) => r.status === "pinging"
@@ -1484,11 +1502,12 @@ function ProviderSection({
         </div>
       </div>
 
-      {/* Account cards grid */}
       {prov.accounts.length === 0 ? (
-        <p className="text-xs text-muted-foreground pl-4">No accounts</p>
+        <div className="rounded-lg border border-dashed border-border/70 px-4 py-6 text-center text-xs text-muted-foreground">
+          No accounts configured
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {prov.accounts.map((acc) => (
             <AccountCard
               key={acc.name}
@@ -1550,10 +1569,7 @@ export function AccountsSection() {
   >({});
 
   return (
-    <div className="space-y-6">
-      <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
-        ■ Quota Status
-      </h3>
+    <div className="space-y-4">
       {PROVIDERS.map(([provider, source]) => (
         <ProviderLoader
           key={provider}
@@ -1589,25 +1605,26 @@ function ProviderLoader({
 
   if (isInitialLoad) {
     return (
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-3.5 w-24" />
-          <Skeleton className="h-3 w-32" />
+      <div className="space-y-3 rounded-xl border border-border/60 bg-card/60 p-4 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="size-7 rounded-lg" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-3.5 w-20 rounded-full" />
         </div>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {[1, 2].map((k) => (
-            <Card key={k} size="sm">
+            <Card key={k} size="sm" className="rounded-xl border-border/70">
               <CardHeader>
                 <CardTitle className="flex items-center gap-1.5">
-                  <Skeleton className="size-1.5 rounded-full" />
+                  <Skeleton className="size-2 rounded-full" />
                   <Skeleton className="h-3.5 w-28" />
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-1.5">
+              <CardContent className="space-y-2">
                 {[1, 2, 3].map((m) => (
-                  <div key={m} className="flex items-center gap-2">
+                  <div key={m} className="flex items-center gap-2.5">
                     <Skeleton className="h-2.5 w-20" />
-                    <Skeleton className="h-1.5 flex-1" />
+                    <Skeleton className="h-2 flex-1 rounded-full" />
                     <Skeleton className="h-2.5 w-8" />
                     <Skeleton className="h-2.5 w-12" />
                   </div>
