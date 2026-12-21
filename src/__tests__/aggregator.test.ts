@@ -154,6 +154,39 @@ describe("aggregator", () => {
       expect(stats.cost).toBeGreaterThan(0);
       expect(stats.cost).toBeLessThan(10);
     });
+
+    test("uses stored cost from any provider when present", () => {
+      const timestamp = new Date("2025-12-15").getTime();
+      const message = createMessage(
+        "deepseek-v4.1-flash-1214",
+        "tokenharbor",
+        timestamp,
+        1_000_000,
+        500_000
+      );
+      message.cost = 0.42;
+
+      const stats = aggregateByDate([message]).get("2025-12-15")!;
+
+      expect(stats.cost).toBe(0.42);
+      expect(stats.providerStats.get("tokenharbor")!.cost).toBe(0.42);
+    });
+
+    test("respects stored zero cost for free models", () => {
+      const timestamp = new Date("2025-12-15").getTime();
+      const message = createMessage(
+        "claude-opus-4-5",
+        "opencode",
+        timestamp,
+        1_000_000,
+        0
+      );
+      message.cost = 0;
+
+      const stats = aggregateByDate([message]).get("2025-12-15")!;
+
+      expect(stats.cost).toBe(0);
+    });
   });
 
   describe("filterByDays", () => {

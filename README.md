@@ -118,7 +118,7 @@ This tool reads OpenCode session data from the SQLite database (`opencode.db`):
 - macOS: `~/.local/share/opencode/opencode.db`
 - Windows: `%LOCALAPPDATA%/opencode/opencode.db`
 
-Requires OpenCode v1.2.0+ (SQLite storage). It aggregates token usage by day and calculates estimated costs based on current API pricing.
+Requires OpenCode v1.2.0+ (SQLite storage). Supports both legacy (`message`) and v2 (`session_message`) OpenCode storage tables. It aggregates token usage by day and calculates estimated costs based on current API pricing.
 
 ## Note on Costs
 

@@ -3,7 +3,7 @@ import {
   loadMultiAccountQuota,
   loadAntigravityQuota,
 } from "../quota-loader.js";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 
@@ -20,11 +20,15 @@ const legacyMultiAccountPath = join(
   "opencode",
   "multi-account-state.json"
 );
-const testDir = join(homedir(), ".local/share");
-const antigravityPath = join(testDir, "opencode-antigravity/accounts.json");
+const antigravityPath = join(
+  homedir(),
+  ".config",
+  "opencode",
+  "antigravity-accounts.json"
+);
 
 async function setupTestFile(path: string, data: unknown) {
-  const dir = path.substring(0, path.lastIndexOf("/"));
+  const dir = dirname(path);
   await mkdir(dir, { recursive: true });
   await writeFile(path, JSON.stringify(data));
 }
